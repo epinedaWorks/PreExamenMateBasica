@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examen de Matemáticas - Nutrición y Gastronomía</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .content { padding: 30px; }
+        .progress-bar {
+            width: 100%; height: 8px; background: #e0e0e0;
+            border-radius: 4px; margin-bottom: 20px; overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%; background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%; transition: width 0.3s ease;
+        }
+        .question-container {
+            margin-bottom: 30px; padding: 20px; background: #f8f9fa;
+            border-radius: 8px; border-left: 4px solid #667eea; display: none;
+        }
+        .question-container.active { display: block; }
+        .input-group { margin-bottom: 15px; text-align: left; max-width: 400px; margin-left: auto; margin-right: auto; }
+        .input-group label { display: block; margin-bottom: 5px; font-weight: bold; color: #333; }
+        .input-field {
+            width: 100%; padding: 12px; border: 2px solid #ddd;
+            border-radius: 6px; font-size: 16px; outline: none;
+        }
+        .input-field:focus { border-color: #667eea; }
+        .options { display: flex; flex-direction: column; gap: 12px; }
+        .option-btn {
+            padding: 15px; border: 2px solid #ddd; background: white;
+            border-radius: 6px; cursor: pointer; font-size: 16px; text-align: left;
+            transition: all 0.3s ease;
+        }
+        .option-btn:hover { border-color: #667eea; background: #f0f4ff; }
+        .option-btn.selected { border-color: #667eea; background: #e8ecff; }
+        .buttons { display: flex; gap: 10px; justify-content: space-between; margin-top: 30px; }
+        button { padding: 12px 24px; font-size: 16px; border: none; border-radius: 6px; cursor: pointer; transition: all 0.3s ease; }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; flex: 1; }
+        .btn-secondary { background: #e0e0e0; color: #333; }
+        
+        /* Resultados y Revisión */
+        .results { display: none; text-align: center; padding: 40px; }
+        .score-circle {
+            width: 120px; height: 120px; border-radius: 50%; margin: 0 auto 20px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 32px; font-weight: bold; color: white;
+        }
+        .excellent { background: #4caf50; }
+        .poor { background: #f44336; }
+        .review-section { margin-top: 40px; text-align: left; border-top: 2px solid #eee; padding-top: 20px; }
+        .review-item { padding: 15px; margin-bottom: 15px; border-radius: 8px; border-left: 5px solid #ccc; }
+        .review-correct { background: #e8f5e9; border-left-color: #4caf50; }
+        .review-incorrect { background: #ffebee; border-left-color: #f44336; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Examen de Matemáticas</h1>
+            <p>Licenciatura en Nutrición y Gastronomía</p>
+        </div>
+        
+        <div class="content">
+            <div id="startScreen" style="text-align: center;">
+                <h2>Datos del Estudiante</h2>
+                <p style="margin-bottom: 20px;">Por favor, ingresa tu información para comenzar.</p>
+                <div class="input-group">
+                    <label>Nombre Completo:</label>
+                    <input type="text" id="userName" class="input-field" placeholder="Nombre Apellido">
+                </div>
+                <div class="input-group">
+                    <label>Carnet:</label>
+                    <input type="text" id="userId" class="input-field" placeholder="2024-XXXX">
+                </div>
+                <button class="btn-primary" onclick="startExam()" style="max-width: 200px; margin-top: 20px;">Comenzar Examen</button>
+            </div>
+            
+            <div id="examScreen" style="display: none;">
+                <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                <div id="questionsContainer"></div>
+                <div class="buttons">
+                    <button class="btn-secondary" id="prevBtn" onclick="previousQuestion()">← Anterior</button>
+                    <button class="btn-primary" id="nextBtn" onclick="nextQuestion()">Siguiente →</button>
+                    <button class="btn-primary" id="submitBtn" onclick="submitExam()" style="display: none; background: #4caf50;">Finalizar Examen</button>
+                </div>
+            </div>
+            
+            <div id="resultsScreen" class="results">
+                <div id="scoreCircle" class="score-circle"></div>
+                <h2 id="finalName"></h2>
+                <p id="finalScoreText" style="font-size: 18px; color: #666;"></p>
+                
+                <div class="review-section">
+                    <h3>Revisión de Respuestas:</h3>
+                    <div id="reviewContainer"></div>
+                </div>
+                <button class="btn-primary" onclick="location.reload()" style="margin-top: 20px;">Reiniciar Examen</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            // TEMA 1: IMPORTANCIA (5)
+            { type: "multiple", text: "¿Cuál es la importancia de la Matemática en la Nutrición?", options: ["Calcular proporciones de nutrientes y dosis de medicamentos", "Solo para hacer tareas", "No tiene importancia", "Solo para ingeniería"], correct: 0, explanation: "Es fundamental para calcular dosis, proporciones y requerimientos calóricos." },
+            { type: "true-false", text: "La Gastronomía no requiere conocimientos matemáticos avanzados.", correct: 1, explanation: "Falso. Se requiere para costos, conversiones de recetas y mermas." },
+            { type: "multiple", text: "¿Para qué sirve la Matemática en la Gastronomía?", options: ["Para calcular proporciones, conversiones de recetas y control de costos", "Solo para escribir menús", "Para decoración de platos", "No tiene aplicación"], correct: 0, explanation: "Es vital para el manejo de inventarios y estandarización de recetas." },
+            { type: "true-false", text: "El análisis de datos nutricionales requiere operaciones matemáticas básicas.", correct: 0, explanation: "Verdadero. La suma de macronutrientes es la base del conteo calórico." },
+            { type: "multiple", text: "¿Cuál de estas aplicaciones NO corresponde a la Matemática en Nutrición?", options: ["Escribir literatura", "Calcular el Índice de Masa Corporal (IMC)", "Determinar requerimientos calóricos", "Analizar composición de alimentos"], correct: 0, explanation: "Escribir literatura es una habilidad lingüística, no matemática." },
+            
+            // TEMA 2: CONJUNTOS (12)
+            { type: "multiple", text: "¿Cuál es el conjunto de números naturales?", options: ["{0, 1, 2, 3, 4, ...}", "{..., -2, -1, 0, 1, 2, ...}", "{1/2, 1/3, 1/4, ...}", "{π, e, √2, ...}"], correct: 0, explanation: "Los naturales sirven para contar y empiezan desde 0 o 1." },
+            { type: "true-false", text: "-5 es un número natural.", correct: 1, explanation: "Falso. Los naturales no incluyen números negativos." },
+            { type: "multiple", text: "¿Cuál de estos números es entero pero no natural?", options: ["-8", "5", "0", "12"], correct: 0, explanation: "-8 es entero negativo." },
+            { type: "true-false", text: "Todo número natural es entero.", correct: 0, explanation: "Verdadero. Los naturales están dentro de los enteros." },
+            { type: "multiple", text: "¿Cuál es un ejemplo de número racional?", options: ["3/4", "π", "√2", "e"], correct: 0, explanation: "Racional es aquel que puede expresarse como fracción." },
+            { type: "true-false", text: "Todos los números decimales finitos son racionales.", correct: 0, explanation: "Verdadero. Se pueden convertir a fracción exacta." },
+            { type: "multiple", text: "¿Qué conjunto contiene a todos los otros conjuntos numéricos (ℕ, ℤ, ℚ)?", options: ["Números Reales (ℝ)", "Números Naturales (ℕ)", "Números Racionales (ℚ)", "Números Complejos"], correct: 0, explanation: "Los Reales abarcan a todos los anteriores." },
+            { type: "multiple", text: "¿Cuál es un número irracional?", options: ["√2", "1/3", "5", "0.5"], correct: 0, explanation: "√2 tiene decimales infinitos no periódicos." },
+            { type: "true-false", text: "El número 0 es un número natural.", correct: 0, explanation: "En la definición moderna, el 0 se incluye en los naturales." },
+            { type: "multiple", text: "¿Cómo se representan los números enteros?", options: ["Con la letra ℤ", "Con la letra ℕ", "Con la letra ℚ", "Con la letra ℝ"], correct: 0, explanation: "Viene del alemán 'Zahlen' (números)." },
+            { type: "true-false", text: "π (pi) es un número racional.", correct: 1, explanation: "Falso. Es irracional porque sus decimales no se repiten ni terminan." },
+            { type: "multiple", text: "Un número que puede escribirse como a/b donde b ≠ 0 es:", options: ["Racional", "Natural", "Irracional", "Entero negativo"], correct: 0, explanation: "Esa es la definición técnica de un número racional." },
+
+            // TEMA 3: RECTA NUMÉRICA (8)
+            { type: "true-false", text: "En la recta numérica, los números mayores se encuentran a la derecha.", correct: 0, explanation: "Correcto. El orden aumenta de izquierda a derecha." },
+            { type: "multiple", text: "¿Cuál es la posición correcta de -3 en la recta numérica?", options: ["A la izquierda del 0", "A la derecha del 0", "En el 0", "No tiene posición"], correct: 0, explanation: "Los negativos siempre van a la izquierda del origen." },
+            { type: "true-false", text: "-5 es menor que -2.", correct: 0, explanation: "Verdadero. Está más lejos del 0 hacia la izquierda." },
+            { type: "multiple", text: "¿Cuál número está más cerca del 0 en la recta numérica?", options: ["-1", "-5", "-10", "-8"], correct: 0, explanation: "Su valor absoluto es el menor." },
+            { type: "true-false", text: "La distancia de -4 al 0 es igual a la distancia de 4 al 0.", correct: 0, explanation: "Verdadero. Ambas distancias son 4 unidades." },
+            { type: "multiple", text: "Si a < b en la recta numérica, entonces:", options: ["a está a la izquierda de b", "a está a la derecha de b", "a y b están en el mismo punto", "No hay relación"], correct: 0, explanation: "Menor significa estar 'antes' en la recta." },
+            { type: "multiple", text: "¿Qué número se encuentra entre -3 y -1?", options: ["-2", "-4", "0", "-5"], correct: 0, explanation: "-2 es el entero intermedio." },
+            { type: "true-false", text: "El valor absoluto de un número es su distancia al 0.", correct: 0, explanation: "Esa es la definición geométrica del valor absoluto." },
+
+            // TEMA 4: JERARQUÍA (15)
+            { type: "multiple", text: "¿Cuál es el resultado de 2 + 3 × 4?", options: ["14", "20", "12", "8"], correct: 0, explanation: "Multiplicación primero: 3x4=12, luego 2+12=14." },
+            { type: "multiple", text: "Resuelve: 10 - 2 × 3", options: ["4", "24", "16", "-4"], correct: 0, explanation: "2x3=6, luego 10-6=4." },
+            { type: "multiple", text: "¿Cuál es el resultado de (2 + 3) × 4?", options: ["20", "14", "12", "8"], correct: 0, explanation: "Paréntesis primero: 5x4=20." },
+            { type: "multiple", text: "Resuelve: 8 ÷ 2 × 4", options: ["16", "1", "32", "4"], correct: 0, explanation: "De izquierda a derecha: 8/2=4, luego 4x4=16." },
+            { type: "multiple", text: "¿Cuál es el resultado de 2³ + 3 × 2?", options: ["14", "12", "8", "20"], correct: 0, explanation: "Potencia primero: 8 + 6 = 14." },
+            { type: "multiple", text: "Resuelve: 10 - 3 + 2", options: ["9", "5", "15", "11"], correct: 0, explanation: "Izquierda a derecha: 7 + 2 = 9." },
+            { type: "true-false", text: "3 + 4 × 2 = 14", correct: 1, explanation: "Falso. Es 3 + 8 = 11." },
+            { type: "multiple", text: "¿Qué se hace primero en: 5 + 2 × 3 - 4 ÷ 2?", options: ["Multiplicación y división", "Suma", "Resta", "De izquierda a derecha"], correct: 0, explanation: "Tienen prioridad sobre sumas y restas." },
+            { type: "multiple", text: "Resuelve: (5 + 3) × 2 - 4", options: ["12", "14", "18", "10"], correct: 0, explanation: "8x2=16, 16-4=12." },
+            { type: "multiple", text: "¿Cuál es el resultado de 100 ÷ 10 ÷ 2?", options: ["5", "20", "25", "0.5"], correct: 0, explanation: "100/10=10, 10/2=5." },
+            { type: "multiple", text: "Resuelve: 2 × 3² - 1", options: ["17", "35", "8", "11"], correct: 0, explanation: "3²=9, 2x9=18, 18-1=17." },
+            { type: "true-false", text: "Los paréntesis se resuelven primero.", correct: 0, explanation: "Verdadero. Son el nivel más alto de prioridad." },
+            { type: "multiple", text: "Resuelve: 6 + 4 × 2 - 3", options: ["11", "13", "10", "15"], correct: 0, explanation: "6 + 8 - 3 = 11." },
+            { type: "multiple", text: "¿Resultado de √16 + 2 × 3?", options: ["10", "22", "12", "8"], correct: 0, explanation: "4 + 6 = 10." },
+            { type: "multiple", text: "Resuelve: 50 - (10 + 5) × 2", options: ["20", "70", "35", "40"], correct: 0, explanation: "50 - 15x2 = 50-30 = 20." },
+
+            // TEMA 5: SIGNOS (10)
+            { type: "multiple", text: "¿Resultado de (+3) + (+5)?", options: ["+8", "-8", "+2", "-2"], correct: 0, explanation: "Signos iguales se suman." },
+            { type: "multiple", text: "¿Resultado de (-3) + (-5)?", options: ["-8", "+8", "-2", "+2"], correct: 0, explanation: "Se suman y mantienen el signo negativo." },
+            { type: "multiple", text: "¿Resultado de (+5) + (-3)?", options: ["+2", "-2", "+8", "-8"], correct: 0, explanation: "Signos distintos se restan." },
+            { type: "multiple", text: "¿Resultado de (-5) - (+3)?", options: ["-8", "+8", "-2", "+2"], correct: 0, explanation: "-5 - 3 = -8." },
+            { type: "multiple", text: "¿Resultado de (+3) × (+4)?", options: ["+12", "-12", "+7", "-7"], correct: 0, explanation: "Mas por mas da mas." },
+            { type: "multiple", text: "¿Resultado de (-3) × (-4)?", options: ["+12", "-12", "+7", "-7"], correct: 0, explanation: "Menos por menos da mas." },
+            { type: "multiple", text: "¿Resultado de (+3) × (-4)?", options: ["-12", "+12", "-7", "+7"], correct: 0, explanation: "Mas por menos da menos." },
+            { type: "multiple", text: "¿Resultado de (+12) ÷ (+3)?", options: ["+4", "-4", "+9", "-9"], correct: 0, explanation: "Positivo." },
+            { type: "multiple", text: "¿Resultado de (-12) ÷ (-3)?", options: ["+4", "-4", "+9", "-9"], correct: 0, explanation: "Menos entre menos da mas." },
+            { type: "multiple", text: "¿Resultado de (-12) ÷ (+3)?", options: ["-4", "+4", "-9", "+9"], correct: 0, explanation: "Negativo entre positivo da menos." },
+
+            // TEMA 6: ALGEBRA Y POLINOMIOS (10)
+            { type: "multiple", text: "¿Cuál es un término semejante a 3x?", options: ["5x", "3y", "3x²", "3"], correct: 0, explanation: "Misma letra y mismo exponente." },
+            { type: "true-false", text: "2x y 2x² son términos semejantes.", correct: 1, explanation: "Falso. Tienen diferente exponente." },
+            { type: "multiple", text: "Reduce: 3x + 5x", options: ["8x", "8x²", "15x", "-2x"], correct: 0, explanation: "Solo sumas coeficientes." },
+            { type: "multiple", text: "¿Resultado de 7y - 3y?", options: ["4y", "10y", "-4y", "21y"], correct: 0, explanation: "7-3 = 4." },
+            { type: "multiple", text: "Reduce: 2x + 3y + 5x - y", options: ["7x + 2y", "7x + 4y", "10x + 3y", "2x + 2y"], correct: 0, explanation: "Agrupas x con x, y con y." },
+            { type: "true-false", text: "3xy y 3x son términos semejantes.", correct: 1, explanation: "Falso. Falta la 'y' en el segundo término." },
+            { type: "multiple", text: "¿Cuál es un polinomio?", options: ["3x² + 2x + 1", "√x", "1/x", "x^(-1)"], correct: 0, explanation: "Suma de términos con exponentes enteros positivos." },
+            { type: "multiple", text: "Suma: (2x + 3) + (4x - 1)", options: ["6x + 2", "6x + 4", "-2x + 2", "2x + 7"], correct: 0, explanation: "2x+4x=6x; 3-1=2." },
+            { type: "multiple", text: "Resta: (5x + 4) - (2x + 1)", options: ["3x + 3", "7x + 5", "3x + 5", "-3x + 3"], correct: 0, explanation: "5x-2x=3x; 4-1=3." },
+            { type: "true-false", text: "El grado de 3x⁴ + 2x² + 1 es 4.", correct: 0, explanation: "Verdadero. Es el mayor exponente." },
+
+            // --- LAS 5 NUEVAS PREGUNTAS: MONOMIO POR POLINOMIO ---
+            { 
+                type: "multiple", 
+                text: "Multiplica: 3x(2x + 5)", 
+                options: ["6x² + 15x", "5x + 15x", "6x + 5", "6x² + 5"], 
+                correct: 0, 
+                explanation: "Se multiplica 3x por 2x (6x²) y 3x por 5 (15x)." 
+            },
+            { 
+                type: "multiple", 
+                text: "Resuelve: -2a(a² - 4)", 
+                options: ["-2a³ + 8a", "-2a² + 8", "2a³ - 8a", "-2a³ - 8a"], 
+                correct: 0, 
+                explanation: "(-2a)(a²) = -2a³ y (-2a)(-4) = +8a." 
+            },
+            { 
+                type: "multiple", 
+                text: "Multiplica: x(x + y + 2)", 
+                options: ["x² + xy + 2x", "x + xy + 2", "x² + y + 2", "2x + y + 2"], 
+                correct: 0, 
+                explanation: "La x multiplica a cada término dentro del paréntesis." 
+            },
+            { 
+                type: "multiple", 
+                text: "Resultado de: 5b(2b - 3)", 
+                options: ["10b² - 15b", "10b - 15", "7b² - 8b", "10b² + 15b"], 
+                correct: 0, 
+                explanation: "5b por 2b es 10b² y 5b por -3 es -15b." 
+            },
+            { 
+                type: "multiple", 
+                text: "Resuelve: -x²(x - 1)", 
+                options: ["-x³ + x²", "-x³ - x²", "x³ - x²", "-x² + x"], 
+                correct: 0, 
+                explanation: "-x² por x es -x³; -x² por -1 es +x²." 
+            }
+        ];
+
+        let currentQuestion = 0;
+        let userAnswers = new Array(questions.length).fill(null);
+        let studentName = "";
+        let studentId = "";
+
+        function startExam() {
+            studentName = document.getElementById('userName').value.trim();
+            studentId = document.getElementById('userId').value.trim();
+            
+            if (!studentName || !studentId) {
+                alert("Puchis cerote, ¡poné tu nombre y carnet primero!");
+                return;
+            }
+            
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('examScreen').style.display = 'block';
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentQuestion];
+            const container = document.getElementById('questionsContainer');
+            container.innerHTML = `
+                <div class="question-container active">
+                    <div style="color:#667eea; font-weight:bold; font-size:12px;">PREGUNTA ${currentQuestion + 1} DE ${questions.length}</div>
+                    <div style="font-size:20px; margin: 15px 0; color:#333;">${q.text}</div>
+                    <div class="options" id="optionsBox"></div>
+                </div>
+            `;
+
+            const optionsBox = document.getElementById('optionsBox');
+            const labels = q.type === 'multiple' ? q.options : ["Verdadero", "Falso"];
+
+            labels.forEach((label, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `option-btn ${userAnswers[currentQuestion] === idx ? 'selected' : ''}`;
+                btn.innerText = label;
+                btn.onclick = () => {
+                    userAnswers[currentQuestion] = idx;
+                    renderQuestion();
+                };
+                optionsBox.appendChild(btn);
+            });
+
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const percent = ((currentQuestion + 1) / questions.length) * 100;
+            document.getElementById('progressFill').style.width = percent + "%";
+            document.getElementById('prevBtn').style.display = currentQuestion > 0 ? 'block' : 'none';
+            document.getElementById('nextBtn').style.display = currentQuestion < questions.length - 1 ? 'block' : 'none';
+            document.getElementById('submitBtn').style.display = currentQuestion === questions.length - 1 ? 'block' : 'none';
+        }
+
+        function nextQuestion() { currentQuestion++; renderQuestion(); }
+        function previousQuestion() { currentQuestion--; renderQuestion(); }
+
+        function submitExam() {
+            let correctCount = 0;
+            const reviewBox = document.getElementById('reviewContainer');
+            reviewBox.innerHTML = "";
+
+            questions.forEach((q, i) => {
+                const isCorrect = userAnswers[i] === q.correct;
+                if (isCorrect) correctCount++;
+
+                const item = document.createElement('div');
+                item.className = `review-item ${isCorrect ? 'review-correct' : 'review-incorrect'}`;
+                
+                const labels = q.type === 'multiple' ? q.options : ["Verdadero", "Falso"];
+                const userAnsText = userAnswers[i] === null ? "No respondiste" : labels[userAnswers[i]];
+                const correctAnsText = labels[q.correct];
+
+                item.innerHTML = `
+                    <p><strong>${i+1}. ${q.text}</strong></p>
+                    <p>Tu respuesta: <span style="color:${isCorrect?'green':'red'}">${userAnsText}</span></p>
+                    ${!isCorrect ? `<p>La correcta era: <strong>${correctAnsText}</strong></p>` : ''}
+                    <p style="margin-top:5px; font-style:italic; font-size:13px; color:#555;">Explicación: ${q.explanation}</p>
+                `;
+                reviewBox.appendChild(item);
+            });
+
+            const scorePercent = Math.round((correctCount / questions.length) * 100);
+            
+            document.getElementById('examScreen').style.display = 'none';
+            document.getElementById('resultsScreen').style.display = 'block';
+            
+            const circle = document.getElementById('scoreCircle');
+            circle.innerText = scorePercent + "%";
+            circle.className = `score-circle ${scorePercent >= 60 ? 'excellent' : 'poor'}`;
+            
+            document.getElementById('finalName').innerText = studentName;
+            document.getElementById('finalScoreText').innerText = `Carnet: ${studentId} | Acertaste ${correctCount} de ${questions.length}`;
+            
+            window.scrollTo(0,0);
+        }
+    </script>
+</body>
+</html>
